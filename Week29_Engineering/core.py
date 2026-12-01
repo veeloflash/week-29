@@ -3,8 +3,8 @@ import copy
 import hashlib
 import hmac
 import json
+import os
 import re
-import secrets
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -37,8 +37,7 @@ class ConflictError(WorkflowError):
 
 
 TRANSITIONS = {
-    "NEW": {"VALIDATING"},
-    "VALIDATING": {"PLANNING", "FAILED"},
+    "NEW": {"VALIDATING"}, "VALIDATING": {"PLANNING", "FAILED"},
     "PLANNING": {"HOP1", "FAILED"},
     "HOP1": {"HOP2", "RETRY_RETRIEVAL", "CONFLICT", "FAILED"},
     "HOP2": {"HOP1", "HOP3", "RETRY_RETRIEVAL", "CONFLICT", "FAILED"},
@@ -49,8 +48,7 @@ TRANSITIONS = {
     "DRAFTING": {"HOP1", "WAITING_APPROVAL", "RETRY_DRAFT", "FAILED"},
     "RETRY_DRAFT": {"HOP1", "DRAFTING", "FAILED"},
     "WAITING_APPROVAL": {"APPROVED", "REJECTED", "HOP1"},
-    "APPROVED": {"PUBLISHING", "HOP1"},
-    "PUBLISHING": {"COMPLETE", "HOP1"},
+    "APPROVED": {"PUBLISHING", "HOP1"}, "PUBLISHING": {"COMPLETE", "HOP1"},
     "COMPLETE": set(), "FAILED": set(), "REJECTED": set(),
 }
 REVIEWERS = {"reviewer-1", "reviewer-2"}
@@ -82,18 +80,15 @@ class Store:
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        key = self.path.with_suffix(".key")
-        if not key.exists():
-            if self.path.exists() and self.path.stat().st_size:
-                raise WorkflowError("The integrity key is missing. Restore it with the database.")
-            try:
-                with key.open("xb") as file:
-                    file.write(secrets.token_bytes(32))
-            except FileExistsError:
-                pass
-        self.key = key.read_bytes()
+        # Keep the HMAC trust anchor outside the database and require explicit
+        # provisioning. Never silently create a co-located key for real data.
+        raw_key = os.environ.get("WORKFLOW_HMAC_KEY", "")
+        try:
+            self.key = bytes.fromhex(raw_key)
+        except ValueError as error:
+            raise WorkflowError("WORKFLOW_HMAC_KEY must be 64 hexadecimal characters.") from error
         if len(self.key) != 32:
-            raise WorkflowError("Invalid integrity key.")
+            raise WorkflowError("Set WORKFLOW_HMAC_KEY to a secret 32-byte key (64 hex characters).")
         with self.connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS docs
@@ -180,7 +175,7 @@ class Store:
             if any(not isinstance(role, str) or type(value) is not int or not 0 <= value <= 1000000
                    for role, value in limits.items()):
                 raise WorkflowError("Role limits must be integer EUR amounts from 0 to 1000000.")
-        else:
+        elif document["kind"] in {"employees", "expenses"}:
             for entity, record in content.items():
                 if not isinstance(entity, str) or not isinstance(record, dict):
                     raise WorkflowError("Invalid entity record.")
@@ -191,6 +186,8 @@ class Store:
                 elif (type(record.get("amount")) is not int or not 0 <= record["amount"] <= 1000000
                       or record.get("currency") != "EUR" or not isinstance(record.get("category"), str)):
                     raise WorkflowError("Expense needs integer EUR amount and category.")
+        else:
+            raise WorkflowError("Unknown document kind.")
         old = self.documents(db)
         same_id = [doc for doc in old if doc["id"] == document["id"]]
         if same_id and any(doc["kind"] != document["kind"] for doc in same_id):
@@ -207,7 +204,7 @@ class Store:
             return self.ingest_in(db, document, actor)
 
     def rollback(self, doc_id, version, actor, reason):
-        if actor != "admin" or not reason.strip():
+        if actor != "admin" or not isinstance(reason, str) or not reason.strip():
             raise WorkflowError("Rollback requires admin and a reason.")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -346,8 +343,7 @@ class Store:
                 value, evidence = self.retrieve(db, flow, "employees", flow["employee"])
                 fact = {"role": value["role"], "department": value["department"]}
                 flow["facts"].update(fact)
-                query = flow["employee"]
-                target = "HOP2"
+                query, target = flow["employee"], "HOP2"
             elif state == "HOP2":
                 value, evidence = self.retrieve(db, flow, "policy", flow["facts"]["role"])
                 role = flow["facts"]["role"]
@@ -355,8 +351,7 @@ class Store:
                     raise RetrievalError(f"No policy limit for role {role}.")
                 fact = {"limit": value["limits"][role], "currency": value["currency"]}
                 flow["facts"].update(fact)
-                query = f"Current approval policy for {role}"
-                target = "HOP3"
+                query, target = f"Current approval policy for {role}", "HOP3"
             else:
                 value, evidence = self.retrieve(db, flow, "expenses", flow["expense"])
                 if value["currency"] != flow["facts"]["currency"]:
@@ -403,7 +398,7 @@ class Store:
                 self.reset_evidence(flow)
                 self.move(flow, "HOP1", "Knowledge changed after conflict. Retrieve again.")
             if flow["snapshot"] and (flow["snapshot"] != self.snapshot(db)
-                                     or flow["as_of"] != date.today().isoformat()):
+                                      or flow["as_of"] != date.today().isoformat()):
                 self.reset_evidence(flow)
                 self.move(flow, "HOP1", "Knowledge changed or approval crossed a date boundary.")
             if flow["state"] == "WAITING_APPROVAL":
@@ -440,8 +435,12 @@ class Store:
             return flow
 
     def review(self, workflow_id, actor, decision, reason, expected_revision, binding, edited=None):
-        if actor not in REVIEWERS or decision not in {"approve", "edit", "reject"} or not reason.strip():
-            raise WorkflowError("Review requires an authorized reviewer, decision and reason.")
+        # Legacy method signature retained for compatibility; edited conclusions are
+        # deliberately rejected. A reviewer can approve/reject, never rewrite the verdict.
+        if actor not in REVIEWERS or decision not in {"approve", "reject"} or not isinstance(reason, str) or not reason.strip():
+            raise WorkflowError("Review requires an authorized reviewer, approve/reject decision and reason.")
+        if edited is not None:
+            raise WorkflowError("Reviewer edits are disabled; the machine conclusion is immutable.")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             flow = self.load_flow(db, workflow_id)
@@ -450,12 +449,6 @@ class Store:
                 raise WorkflowError("Review is stale, replayed, or for different content.")
             if flow["snapshot"] != self.snapshot(db) or flow["as_of"] != date.today().isoformat():
                 raise WorkflowError("Knowledge changed. Resume retrieval before reviewing.")
-            if decision == "edit":
-                if not isinstance(edited, str) or not 1 <= len(edited.strip()) <= 5000:
-                    raise WorkflowError("Provide an edited answer of 1 to 5000 characters.")
-                original = flow["draft"]
-                flow["draft"] = edited.strip()
-                self.audit(flow, actor, reason, "edit", original=original, edited=flow["draft"])
             flow["approval"] = {"id": uuid.uuid4().hex, "workflow_id": flow["id"],
                                 "reviewer": actor, "decision": decision, "reason": reason,
                                 "timestamp": now(), "binding": self.binding(flow)}
