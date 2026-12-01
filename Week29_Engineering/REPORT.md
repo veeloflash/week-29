@@ -1,36 +1,36 @@
 # Engineering Report — Knowledge Workflow Prototype
 
-## Scope and claims
+## Scope and client status
 
-This repository contains a locally run prototype using synthetic employee, expense, and policy fixtures. It is **not a real Product B client project**. It does not contain customer data, a customer deployment, or a customer acceptance record. Prior language implying a simulated company was the client scenario should be read as a demo fixture only; no real-client requirement is claimed complete.
+This repository is a locally run prototype using synthetic employee, expense, and policy fixtures. It is **not a real Product B client project**. It contains no customer data, customer deployment, or customer acceptance record; a simulated-company demonstration must not be represented as a real client engagement.
 
-The prototype demonstrates an explicit workflow state machine, three dependent evidence lookups, versioned SQLite records, a human approve/reject checkpoint, and a small browser interface. It is not suitable for real financial decisions or enterprise production use.
+The prototype demonstrates a state machine, dependent evidence lookups, versioned SQLite records, a human review checkpoint, and a browser interface. It is not suitable for real financial decisions or enterprise production use.
 
 ## API security and automated boundary verification
 
-All `/api/*` GET and POST routes require a valid Bearer token. The unauthenticated page shell does not expose flow or knowledge data. POST boundaries validate Host, optional Origin, JSON content type, Content-Length, maximum request size (16 KiB), complete body reads, valid JSON, and object payload shape. The standalone `test_api.py` suite starts the real HTTP handler and sends HTTP requests for missing and bad credentials, untrusted Origin, malformed JSON, oversized bodies, invalid content type, and a valid authenticated workflow request. Run `python -m unittest -v test_api` to reproduce these checks.
+All `/api/*` routes require a valid Bearer token, including GET `/api/flows` and GET `/api/knowledge`. The public root serves only the UI shell. POST requests validate Host, optional Origin, JSON content type, Content-Length, 16 KiB maximum size, complete body reads, valid JSON, and object payload shape.
 
-These are local integration tests, not an external penetration test or a claim that every possible HTTP parser/proxy edge case has been tested. The developer-generated reports are not customer acceptance evidence.
+The independent `test_api.py` suite starts the real HTTP handler on an ephemeral loopback port and tests missing and invalid credentials, unauthorized GET data reads, untrusted Origin, malformed JSON, oversized/truncated requests, unsupported content type, a valid authenticated workflow request, and attempted reviewer edits. Run `python -m unittest -v test_api` from this directory. This is local automated integration evidence, not an external penetration test or exhaustive proxy/parser fuzzing.
 
-## HMAC and audit trust domain
+## HMAC trust domain
 
-The HMAC key is now supplied through `WORKFLOW_HMAC_KEY`; the application no longer creates a key file beside the SQLite database. This narrows accidental co-location but does not make the audit tamper-proof. A process/host administrator or anyone who can read or replace the external secret can alter data and recompute signatures. Production would require independent key custody (for example, KMS/HSM), immutable remote audit retention, monitoring, rotation, and a defined incident/restore process. Those controls are not implemented here.
+`WORKFLOW_HMAC_KEY` must be provisioned outside the SQLite directory; the application no longer generates a co-located key file. HMAC verifies record integrity only while the key remains secret. A host/process administrator or anyone who can read or replace the secret can alter data and recompute signatures. This does **not** make the audit tamper-proof. A production system would need independently controlled key custody, immutable remote audit retention, monitoring, key rotation, and tested recovery procedures; these are not implemented here.
 
-## Human review
+## Human review and override
 
-The machine-generated answer is immutable through the workflow service and HTTP API. A reviewer may approve or reject it with a reason; the API does not expose arbitrary wording or conclusion edits. Approval is still not independent proof that the underlying source records are correct. A real deployment needs verified identities, role separation, explicit responsibility, and immutable review evidence.
+The workflow service and API permit reviewers to approve or reject the exact machine-generated conclusion. They cannot change its wording or conclusion. The approval is bound to the reviewed workflow evidence and revision. This reduces override inconsistency but does not prove source truth or replace enterprise identity, role-separation, or accountability controls.
 
-## Client acceptance — NOT PROVIDED
+## Client acceptance — outstanding
 
-There is no customer name or authorized sponsor, no customer-run test session, and no customer-signed acceptance evidence in the repository. This is an outstanding external dependency, not something a developer report or synthetic test can substitute for. To close it, the project owner must provide: (1) permission to identify the client or an approved anonymized identifier; (2) customer-approved requirements and acceptance criteria; (3) dated test protocol and environment; (4) customer-run results and defects; and (5) attributable approval by the authorized customer representative. Do not add fabricated names, signatures, or results.
+No real client or authorized sponsor is identified, and there is no client-run test session or attributable acceptance evidence in this repository. Developer tests and synthetic scenarios do not satisfy customer acceptance. To close this external requirement, the project owner must provide authorized client identification (or an approved anonymized identifier), client-approved criteria, a dated customer-run test protocol/results, defects and resolution status, and acceptance attributable to an authorized representative. Do not fabricate these materials.
 
 ## Git history and development evidence
 
-The previous repository history was sparse. This change adds implementation and test artifacts on a dedicated branch, but commits must represent real work and must not be fabricated or backdated merely to inflate a commit count. A maintainable future history should use focused commits as genuine changes are made. Automated evidence does not establish a customer relationship or acceptance.
+A sparse commit history is a legitimate evidence limitation; commits must not be fabricated or backdated to inflate a count. Future work should be committed in focused changes as it is actually performed. A new commit alone does not establish client provenance or acceptance.
 
 ## Reproduction
 
-Set a test-only key before running the suite:
+From `Week29_Engineering`, set a test-only key and run:
 
 ```powershell
 $env:WORKFLOW_HMAC_KEY = '1111111111111111111111111111111111111111111111111111111111111111'
@@ -38,4 +38,4 @@ python -m unittest -v
 python evaluate.py
 ```
 
-Use a separately generated secret for local application runs; never reuse the test key in deployments. The seeded sources and all sample employee/expense data are synthetic. Workflow and browser artifacts, where present, are developer-generated verification only.
+Use a separately generated secret for local application runs. All bundled people, transactions, and policy data are synthetic.

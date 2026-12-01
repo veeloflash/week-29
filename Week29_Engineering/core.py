@@ -80,11 +80,9 @@ class Store:
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        # Keep the HMAC trust anchor outside the database and require explicit
-        # provisioning. Never silently create a co-located key for real data.
-        raw_key = os.environ.get("WORKFLOW_HMAC_KEY", "")
+        key_hex = os.environ.get("WORKFLOW_HMAC_KEY", "")
         try:
-            self.key = bytes.fromhex(raw_key)
+            self.key = bytes.fromhex(key_hex)
         except ValueError as error:
             raise WorkflowError("WORKFLOW_HMAC_KEY must be 64 hexadecimal characters.") from error
         if len(self.key) != 32:
@@ -292,7 +290,7 @@ class Store:
     def valid_approval(self, flow):
         approval = flow.get("approval")
         return bool(approval and approval["workflow_id"] == flow["id"]
-                    and approval["reviewer"] in REVIEWERS and approval["decision"] in {"approve", "edit"}
+                    and approval["reviewer"] in REVIEWERS and approval["decision"] == "approve"
                     and approval["binding"] == self.binding(flow))
 
     def retrieve(self, db, flow, kind, entity):
@@ -435,8 +433,6 @@ class Store:
             return flow
 
     def review(self, workflow_id, actor, decision, reason, expected_revision, binding, edited=None):
-        # Legacy method signature retained for compatibility; edited conclusions are
-        # deliberately rejected. A reviewer can approve/reject, never rewrite the verdict.
         if actor not in REVIEWERS or decision not in {"approve", "reject"} or not isinstance(reason, str) or not reason.strip():
             raise WorkflowError("Review requires an authorized reviewer, approve/reject decision and reason.")
         if edited is not None:

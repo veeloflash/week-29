@@ -1,4 +1,7 @@
-"""Create reproducible submission evidence in isolated temporary databases."""
+"""Create reproducible developer evidence in isolated temporary databases."""
+import os
+os.environ.setdefault("WORKFLOW_HMAC_KEY", "11" * 32)
+
 import copy
 import io
 import json
@@ -7,7 +10,6 @@ import unittest
 from pathlib import Path
 
 from core import Store, example_documents
-
 
 ROOT = Path(__file__).resolve().parent
 
@@ -37,17 +39,8 @@ def write_evidence(output):
         cases = {"happy_path": complete, "missing_employee": missing, "conflicting_policy": conflict}
         (output / "workflow_traces.json").write_text(json.dumps(cases, indent=2), encoding="utf-8")
         (output / "source_inventory.json").write_text(json.dumps(store.inventory(), indent=2), encoding="utf-8")
-        lines = ["# Workflow trace evidence", ""]
-        for name, trace in cases.items():
-            lines += [f"## {name}", "", trace["question"], "", f"Final state is {trace['state']}.", ""]
-            for event in trace["audit"]:
-                if event["event"] in {"transition", "retrieval", "review"}:
-                    lines.append(f"- {event['timestamp']} {event['actor']} "
-                                 f"{event['previous_state']} → {event['next_state']} — {event['reason']}")
-            lines.append("")
-        (output / "trace_evidence.md").write_text("\n".join(lines), encoding="utf-8")
     stream = io.StringIO()
-    suite = unittest.defaultTestLoader.discover(str(ROOT), pattern="test_workflow.py")
+    suite = unittest.defaultTestLoader.discover(str(ROOT), pattern="test_*.py")
     result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
     (output / "test_results.txt").write_text(stream.getvalue(), encoding="utf-8")
     summary = {"tests": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),

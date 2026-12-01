@@ -1,37 +1,39 @@
 # Week 29 Knowledge Workflow Assistant
 
-A local engineering prototype for a policy-question workflow: three dependent evidence steps, a review gate, and a persisted checkpoint. **The bundled company, policies, employees, and expenses are synthetic fixtures, not a real Product B client project.** No customer deployment or customer acceptance is claimed.
+A local engineering prototype with a three-step evidence workflow and review checkpoint. **The bundled company, employee, expense, and policy data are synthetic fixtures, not a real Product B client project.** No customer deployment or customer acceptance is claimed.
 
 ## Run locally
 
-Use Python 3.12 or newer. From PowerShell:
+Python 3.12 or newer is required. Set a randomly generated secret key in your environment before starting the server; keep it in a secret manager or protected environment setting outside the database directory.
 
 ```powershell
 $env:WORKFLOW_HMAC_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
-.\run.ps1
+.\Week29_Engineering\run.ps1
 ```
 
-Keep `WORKFLOW_HMAC_KEY` in a secret manager or protected environment setting outside the database directory. The application refuses to start without a valid 32-byte (64 hexadecimal character) key. Do not commit the key or place it beside the database. Restarting requires the same key; losing it makes existing signed records unreadable. The server prints transient local demo access tokens at startup; do not expose this development server to an untrusted network.
+The key must be 32 bytes encoded as 64 hexadecimal characters. The application refuses to start without it. Restart with the same key; losing it makes existing signed records unreadable. Never commit or store the key alongside SQLite.
 
-Open http://127.0.0.1:8029 and provide the user token for workflow creation and the reviewer token for approval/rejection. **Every `/api/*` route, including GET `/api/flows` and GET `/api/knowledge`, requires a valid `Authorization: Bearer …` token.** The root HTML page is public and contains no workflow data. The local demo uses in-memory tokens, not production identity management.
+The server prints local demo access tokens at startup. Open `http://127.0.0.1:8029`, use the user token for workflow creation and the reviewer token for approval/rejection. **Every `/api/*` route, including GET `/api/flows` and GET `/api/knowledge`, requires `Authorization: Bearer <token>`.** The root HTML shell is public and contains no workflow data. This local demo uses in-memory tokens, not production identity management; do not expose it to an untrusted network.
 
-## Security and integrity boundaries
+## Security and integrity limits
 
-- API requests require bearer authentication. POST requests also enforce the local Host/Origin boundary, JSON content type, a body-size limit, and object-shaped JSON.
-- Reviewer decisions are approve or reject. Reviewer edits to the machine-generated answer/conclusion are disabled in both the HTTP interface and workflow service. This does not replace independent authorization, separation of duties, or a production review system.
-- HMAC detects changes made without the externally provisioned key. It is **not tamper-proof audit**: a host administrator or attacker controlling the application process, key source, or secret manager can forge records. Production requires a separately controlled key service, append-only/externally retained audit logs, access monitoring, backup/restore procedures, and key rotation.
-- The included records are examples and must not be used for real financial or personnel decisions.
+- POST endpoints enforce a local Host/Origin boundary, JSON content type, declared body length and a 16 KiB maximum, complete body reads, valid JSON, and object payload shape.
+- Reviewers may approve or reject the machine-generated conclusion, but cannot edit its wording or verdict. Review is still not a substitute for verified identities, separation of duties, or production authorization.
+- HMAC detects database changes made without the externally provisioned key. This is **not tamper-proof audit**: a host administrator or attacker controlling the application process or secret source can forge records. Production needs independent key custody (for example KMS/HSM), immutable remote audit retention, monitoring, rotation, and recovery controls.
+- Bundled records are synthetic and must not be used for actual financial or personnel decisions.
 
 ## Tests
 
+From `Week29_Engineering`:
+
 ```powershell
+$env:WORKFLOW_HMAC_KEY = '1111111111111111111111111111111111111111111111111111111111111111'
 python -m unittest -v
-python -m unittest -v test_api
 python evaluate.py
 ```
 
-`test_api.py` starts the actual HTTP server on an ephemeral loopback port and checks unauthenticated/invalid-token GETs, invalid Origin, malformed JSON, oversized body, unsupported content type, and an authenticated happy path. Workflow tests exercise state-machine behavior and integrity checks. Tests use an explicitly configured test-only key.
+`test_api.py` starts the actual HTTP handler on loopback and exercises unauthenticated and bad-token GETs, untrusted Origin, malformed JSON, oversized and truncated bodies, unsupported content type, authenticated workflow creation, and blocked reviewer edits. These tests are developer verification, not customer acceptance or an external security audit.
 
-## Evidence and open acceptance items
+## Acceptance status
 
-See [the engineering report](Week29_Engineering/REPORT.md). It distinguishes automated developer verification from customer acceptance. This repository has no identified real customer, customer-provided requirements, or signed/attributed acceptance record. Those items cannot be truthfully manufactured from the synthetic demo; a customer sponsor must provide them before a real-client requirement can be marked complete.
+See [the engineering report](Week29_Engineering/REPORT.md). The repository does not identify a real client or include client-run acceptance evidence. Those external requirements remain open; they cannot be truthfully closed by inventing a customer, signature, or test result.
