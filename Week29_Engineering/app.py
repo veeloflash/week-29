@@ -9,7 +9,7 @@ from pathlib import Path
 from core import Store, WorkflowError
 
 ROOT = Path(__file__).resolve().parent
-MAX_BODY = 16_384
+MAX_BODY = 16384
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,7 +28,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def authenticate(self):
-        scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
+        value = self.headers.get("Authorization", "")
+        scheme, separator, token = value.partition(" ")
         if not separator or scheme.lower() != "bearer" or not token:
             return None
         return next((role for role, key in self.credentials.items()
@@ -62,8 +63,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(401, {"error": "A valid Bearer token is required."})
             return
         host = self.headers.get("Host", "")
-        if host not in {f"127.0.0.1:{self.server.server_port}",
-                        f"localhost:{self.server.server_port}"}:
+        if host not in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}:
             self.send_json(403, {"error": "Unrecognized host."})
             return
         origin = self.headers.get("Origin")

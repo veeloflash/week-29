@@ -9,8 +9,8 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 os.environ.setdefault("WORKFLOW_HMAC_KEY", "11" * 32)
-from app import Handler  # noqa: E402
-from core import Store  # noqa: E402
+from app import Handler
+from core import Store
 
 
 class ApiIntegrationTests(unittest.TestCase):
@@ -70,20 +70,20 @@ class ApiIntegrationTests(unittest.TestCase):
         status, _ = self.request("POST", "/api/create", token=self.credentials["user"], raw=b"{broken")
         self.assertEqual(status, 400)
 
-    def test_post_rejects_oversized_body_before_reading_it(self):
+    def test_post_rejects_oversized_body(self):
         status, _ = self.request("POST", "/api/create", token=self.credentials["user"], raw=b"x",
-                                 declared_length=16_385)
+                                 declared_length=16385)
         self.assertEqual(status, 413)
-
-    def test_post_rejects_unsupported_content_type(self):
-        status, _ = self.request("POST", "/api/create", token=self.credentials["user"],
-                                 raw=b"{}", headers={"Content-Type": "text/plain"})
-        self.assertEqual(status, 415)
 
     def test_post_rejects_truncated_body(self):
         status, _ = self.request("POST", "/api/create", token=self.credentials["user"], raw=b"{}",
                                  declared_length=10)
         self.assertEqual(status, 400)
+
+    def test_post_rejects_unsupported_content_type(self):
+        status, _ = self.request("POST", "/api/create", token=self.credentials["user"],
+                                 raw=b"{}", headers={"Content-Type": "text/plain"})
+        self.assertEqual(status, 415)
 
     def test_valid_authenticated_request_runs_over_http(self):
         status, body = self.request("POST", "/api/create", token=self.credentials["user"],
