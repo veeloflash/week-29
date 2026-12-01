@@ -1,16 +1,16 @@
 """Week 29 local review application, using only the Python standard library."""
 import argparse
 import json
+import os
 import secrets
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from core import Store, WorkflowError
 
-
 ROOT = Path(__file__).resolve().parent
+MAX_BODY = 16_384
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,7 +19,8 @@ class Handler(BaseHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def send_json(self, status, value):
-        self.send_data(status, json.dumps(value).encode(), "application/json; charset=utf-8")
+        body = json.dumps(value).encode("utf-8")
+        self.send_data(status, body, "application/json; charset=utf-8")
 
     def send_data(self, status, body, kind):
         self.send_response(status)
@@ -30,7 +31,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def authenticate(self):
+        value = self.headers.get("Authorization", "")
+        scheme, separator, token = value.partition(" ")
+        if not separator or scheme.lower() != "bearer" or not token:
+            return None
+        return next((name for name, key in self.credentials.items()
+                     if secrets.compare_digest(key, token)), None)
+
     def do_GET(self):
+        if self.path.startswith("/api/") and self.authenticate() is None:
+            self.send_json(401, {"error": "A valid Bearer token is required."})
+            return
         try:
             if self.path == "/":
                 self.send_data(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
@@ -43,36 +55,67 @@ class Handler(BaseHTTPRequestHandler):
         except WorkflowError as error:
             self.send_json(409, {"error": str(error)})
 
-    def do_POST(self):
+    def validate_request_boundary(self):
+        host = self.headers.get("Host", "")
+        allowed_hosts = {f"127.0.0.1:{self.server.server_port}",
+                         f"localhost:{self.server.server_port}"}
+        if host not in allowed_hosts:
+            self.send_json(403, {"error": "Unrecognized host."})
+            return False
+        origin = self.headers.get("Origin")
+        if origin and origin != f"http://{host}":
+            self.send_json(403, {"error": "Cross-origin requests are blocked."})
+            return False
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "Send JSON."})
+            return False
+        if self.headers.get("Transfer-Encoding") is not None:
+            self.send_json(400, {"error": "Transfer-Encoding is not supported."})
+            return False
         try:
-            host = self.headers.get("Host")
-            if host not in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}:
-                raise WorkflowError("Unrecognized host.")
-            origin = self.headers.get("Origin")
-            if origin and origin not in {f"http://{host}"}:
-                raise WorkflowError("Cross-origin requests are blocked.")
-            if self.headers.get_content_type() != "application/json":
-                raise WorkflowError("Send JSON.")
-            size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 16384:
-                raise WorkflowError("Request is missing or too large.")
-            value = json.loads(self.rfile.read(size))
+            size = int(self.headers.get("Content-Length", ""))
+        except (ValueError, TypeError):
+            self.send_json(400, {"error": "A valid Content-Length is required."})
+            return False
+        if size <= 0:
+            self.send_json(400, {"error": "Request body is required."})
+            return False
+        if size > MAX_BODY:
+            self.send_json(413, {"error": "Request body is too large."})
+            return False
+        self.body_size = size
+        return True
+
+    def do_POST(self):
+        # Authenticate before reading or parsing caller-controlled request bodies.
+        actor = self.authenticate()
+        if actor is None:
+            self.send_json(401, {"error": "A valid Bearer token is required."})
+            return
+        if not self.validate_request_boundary():
+            return
+        try:
+            raw = self.rfile.read(self.body_size)
+            if len(raw) != self.body_size:
+                self.send_json(400, {"error": "Incomplete request body."})
+                return
+            value = json.loads(raw)
             if not isinstance(value, dict):
-                raise WorkflowError("Expected an object.")
-            token = self.headers.get("Authorization", "").removeprefix("Bearer ")
-            actor = next((name for name, key in self.credentials.items()
-                          if secrets.compare_digest(key, token)), None)
-            if actor is None:
-                self.send_json(403, {"error": "Enter an authorized local access token."})
+                self.send_json(400, {"error": "Expected a JSON object."})
                 return
             if self.path == "/api/create":
-                flow = self.store.create(value["question"], actor)
-                result = self.store.resume(flow["id"], actor)
+                result = self.store.resume(
+                    self.store.create(value["question"], actor)["id"], actor)
             elif self.path == "/api/resume":
                 result = self.store.resume(value["id"], actor)
             elif self.path == "/api/review":
+                # Reviewers may accept or reject the machine conclusion. The HTTP API
+                # intentionally does not expose arbitrary edits to that conclusion.
+                if value.get("decision") not in {"approve", "reject"}:
+                    self.send_json(400, {"error": "Review decision must be approve or reject."})
+                    return
                 result = self.store.review(value["id"], actor, value["decision"], value["reason"],
-                                           value["revision"], value["binding"], value.get("edited"))
+                                           value["revision"], value["binding"])
             elif self.path == "/api/update":
                 result = self.store.ingest(value["document"], actor)
             elif self.path == "/api/rollback":
@@ -82,8 +125,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(404, {"error": "Unknown operation."})
                 return
             self.send_json(200, result)
-        except (ValueError, KeyError, TypeError, AttributeError) as error:
+        except (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError) as error:
             self.send_json(400, {"error": str(error)})
+        except WorkflowError as error:
+            self.send_json(409, {"error": str(error)})
 
 
 def main():
