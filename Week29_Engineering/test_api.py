@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import socket
 import tempfile
 import threading
 import unittest
@@ -32,7 +33,8 @@ class ApiIntegrationTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.temp.cleanup()
 
-    def request(self, method, path, *, token=None, body=None, raw=None, headers=None, declared_length=None):
+    def request(self, method, path, *, token=None, body=None, raw=None, headers=None, declared_length=None,
+                close_write=False):
         connection = http.client.HTTPConnection(self.host, self.port, timeout=3)
         request_headers = {"Host": f"127.0.0.1:{self.port}"}
         if token is not None:
@@ -42,7 +44,16 @@ class ApiIntegrationTests(unittest.TestCase):
             request_headers["Content-Type"] = "application/json"
             request_headers["Content-Length"] = str(len(payload) if declared_length is None else declared_length)
         request_headers.update(headers or {})
-        connection.request(method, path, body=payload, headers=request_headers)
+        if close_write:
+            connection.putrequest(method, path)
+            for name, value in request_headers.items():
+                connection.putheader(name, value)
+            connection.endheaders()
+            if payload:
+                connection.send(payload)
+            connection.sock.shutdown(socket.SHUT_WR)
+        else:
+            connection.request(method, path, body=payload, headers=request_headers)
         response = connection.getresponse()
         result = response.status, response.read()
         connection.close()
@@ -77,7 +88,7 @@ class ApiIntegrationTests(unittest.TestCase):
 
     def test_post_rejects_truncated_body(self):
         status, _ = self.request("POST", "/api/create", token=self.credentials["user"], raw=b"{}",
-                                 declared_length=10)
+                                 declared_length=10, close_write=True)
         self.assertEqual(status, 400)
 
     def test_post_rejects_unsupported_content_type(self):
@@ -94,7 +105,7 @@ class ApiIntegrationTests(unittest.TestCase):
     def test_api_refuses_reviewer_conclusion_edits(self):
         flow = self.store.create("Can Employee A approve Expense X under the current policy?")
         flow = self.store.resume(flow["id"])
-        body = {"id": flow["id"], "decision": "edit", "reason": "Change the machine verdict.",
+        body = {"id": flow["id"], "decision": "approve", "reason": "Change the machine verdict.",
                 "revision": flow["revision"], "binding": flow["review_binding"], "edited": "Approved."}
         status, _ = self.request("POST", "/api/review", token=self.credentials["reviewer-1"], body=body)
         self.assertEqual(status, 400)

@@ -102,6 +102,9 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/resume":
                 result = self.store.resume(value["id"], actor)
             elif self.path == "/api/review":
+                if "edited" in value:
+                    self.send_json(400, {"error": "Reviewer edits are disabled."})
+                    return
                 if value.get("decision") not in {"approve", "reject"}:
                     self.send_json(400, {"error": "Review decision must be approve or reject."})
                     return

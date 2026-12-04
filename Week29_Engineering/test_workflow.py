@@ -46,7 +46,7 @@ class WorkflowTests(unittest.TestCase):
     def test_reviewer_cannot_edit_conclusion(self):
         flow = self.pending()
         with self.assertRaisesRegex(WorkflowError, "edits are disabled"):
-            self.approve(flow, decision="edit", edited="Approved anyway.")
+            self.approve(flow, edited="Approved anyway.")
         self.assertEqual(self.store.get(flow["id"])["draft"], flow["draft"])
 
     def test_unauthorized_reviewer(self):
