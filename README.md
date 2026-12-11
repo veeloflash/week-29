@@ -36,4 +36,4 @@ python evaluate.py
 
 ## Acceptance status
 
-See [the engineering report](Week29_Engineering/REPORT.md). The repository does not identify a real client or include client-run acceptance evidence. Those external requirements remain open; they cannot be truthfully closed by inventing a customer, signature, or test result.
+See [the engineering report](Week29_Engineering/REPORT.md) and the [blank client acceptance packet template](Week29_Engineering/CLIENT_ACCEPTANCE_PACKET_TEMPLATE.md). The repository does not identify a real client or include client-run acceptance evidence. Those external requirements remain open; they cannot be truthfully closed by inventing a customer, signature, or test result.

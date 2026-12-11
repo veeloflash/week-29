@@ -26,6 +26,8 @@ The workflow service and API permit reviewers to approve or reject the exact mac
 
 No real client or authorized sponsor is identified, and there is no client-run test session or attributable acceptance evidence in this repository. Developer tests and synthetic scenarios do not satisfy customer acceptance. To close this external requirement, the project owner must provide authorized client identification (or an approved anonymized identifier), client-approved criteria, a dated customer-run test protocol/results, defects and resolution status, and acceptance attributable to an authorized representative. Do not fabricate these materials.
 
+A [client acceptance packet template](CLIENT_ACCEPTANCE_PACKET_TEMPLATE.md) is provided to make the required external evidence concrete. It is intentionally blank and is not acceptance evidence.
+
 ## Git history and development evidence
 
 This checkout preserves the upstream Git history and includes two dated local review commits for the changes made during this review. That improves traceability here, but it does not prove that the submitted ZIP will include Git history or provide a full module-by-module development record. Do not fabricate or backdate commits to inflate a count. A commit alone does not establish client provenance or acceptance.
