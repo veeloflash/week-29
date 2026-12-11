@@ -35,8 +35,21 @@ class Handler(BaseHTTPRequestHandler):
         return next((role for role, key in self.credentials.items()
                      if secrets.compare_digest(key, token)), None)
 
+    @staticmethod
+    def can_view_all_flows(actor):
+        return actor in {"reviewer-1", "reviewer-2", "admin"}
+
+    def owns_flow_or_can_review(self, actor, workflow_id):
+        if self.can_view_all_flows(actor):
+            return True
+        try:
+            return self.store.get(workflow_id).get("created_by") == actor
+        except WorkflowError:
+            return False
+
     def do_GET(self):
-        if self.path.startswith("/api/") and self.authenticate() is None:
+        actor = self.authenticate() if self.path.startswith("/api/") else None
+        if self.path.startswith("/api/") and actor is None:
             self.send_json(401, {"error": "A valid Bearer token is required."})
             return
         try:
@@ -49,8 +62,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
             elif self.path == "/api/flows":
-                self.send_json(200, self.store.list_flows())
+                flows = self.store.list_flows()
+                if not self.can_view_all_flows(actor):
+                    flows = [flow for flow in flows if flow.get("created_by") == actor]
+                self.send_json(200, flows)
             elif self.path == "/api/knowledge":
+                if actor not in {"reviewer-1", "reviewer-2", "admin"}:
+                    self.send_json(403, {"error": "Knowledge inventory is restricted to reviewers and admins."})
+                    return
                 self.send_json(200, self.store.inventory())
             else:
                 self.send_json(404, {"error": "Page not found."})
@@ -100,6 +119,9 @@ class Handler(BaseHTTPRequestHandler):
                 flow = self.store.create(value["question"], actor)
                 result = self.store.resume(flow["id"], actor)
             elif self.path == "/api/resume":
+                if not self.owns_flow_or_can_review(actor, value["id"]):
+                    self.send_json(404, {"error": "Workflow not found."})
+                    return
                 result = self.store.resume(value["id"], actor)
             elif self.path == "/api/review":
                 if "edited" in value:

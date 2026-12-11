@@ -59,12 +59,33 @@ class ApiIntegrationTests(unittest.TestCase):
         connection.close()
         return result
 
-    def test_api_get_requires_valid_bearer_for_both_data_routes(self):
-        for path in ("/api/flows", "/api/knowledge"):
-            with self.subTest(path=path):
-                self.assertEqual(self.request("GET", path)[0], 401)
-                self.assertEqual(self.request("GET", path, token="wrong-token")[0], 401)
-                self.assertEqual(self.request("GET", path, token=self.credentials["user"])[0], 200)
+    def test_flow_reads_are_scoped_by_owner_and_reviewer_role(self):
+        own = self.store.create("User-owned workflow", "user")
+        other = self.store.create("Reviewer-owned workflow", "reviewer-1")
+        for token in (None, "wrong-token"):
+            self.assertEqual(self.request("GET", "/api/flows", token=token)[0], 401)
+        status, body = self.request("GET", "/api/flows", token=self.credentials["user"])
+        self.assertEqual(status, 200)
+        self.assertEqual([flow["id"] for flow in json.loads(body)], [own["id"]])
+        for role in ("reviewer-1", "admin"):
+            status, body = self.request("GET", "/api/flows", token=self.credentials[role])
+            self.assertEqual(status, 200)
+            self.assertEqual({flow["id"] for flow in json.loads(body)}, {own["id"], other["id"]})
+
+    def test_knowledge_inventory_is_restricted_to_reviewers_and_admins(self):
+        for token in (None, "wrong-token"):
+            self.assertEqual(self.request("GET", "/api/knowledge", token=token)[0], 401)
+        self.assertEqual(self.request("GET", "/api/knowledge", token=self.credentials["user"])[0], 403)
+        for role in ("reviewer-1", "admin"):
+            status, body = self.request("GET", "/api/knowledge", token=self.credentials[role])
+            self.assertEqual(status, 200)
+            self.assertTrue(json.loads(body))
+
+    def test_user_cannot_resume_another_actors_workflow(self):
+        other = self.store.create("Private workflow", "reviewer-1")
+        status, _ = self.request("POST", "/api/resume", token=self.credentials["user"],
+                                 body={"id": other["id"]})
+        self.assertEqual(status, 404)
 
     def test_post_rejects_missing_and_invalid_credentials(self):
         payload = {"question": "Can Employee A approve Expense X?"}

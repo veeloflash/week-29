@@ -13,7 +13,7 @@ $env:WORKFLOW_HMAC_KEY = (python -c "import secrets; print(secrets.token_hex(32)
 
 The key must be 32 bytes encoded as 64 hexadecimal characters. The application refuses to start without it. Restart with the same key; losing it makes existing signed records unreadable. Never commit or store the key alongside SQLite.
 
-The server prints local demo access tokens at startup. Open `http://127.0.0.1:8029`, use the user token for workflow creation and the reviewer token for approval/rejection. **Every `/api/*` route, including GET `/api/flows` and GET `/api/knowledge`, requires `Authorization: Bearer <token>`.** The root HTML shell is public and contains no workflow data. This local demo uses in-memory tokens, not production identity management; do not expose it to an untrusted network.
+The server prints local demo access tokens at startup. Open `http://127.0.0.1:8029`, use the user token for workflow creation and the reviewer token for approval/rejection. **Every `/api/*` route, including GET `/api/flows` and GET `/api/knowledge`, requires `Authorization: Bearer <token>`.** Ordinary users can read only workflows they created and cannot resume another actor's workflow; reviewers and admins can read and resume all workflows. Knowledge inventory reads are limited to reviewers and admins. The root HTML shell is public and contains no workflow data. This local demo uses in-memory tokens, not production identity management; do not expose it to an untrusted network.
 
 ## Security and integrity limits
 
@@ -32,7 +32,7 @@ python -m unittest -v
 python evaluate.py
 ```
 
-`test_api.py` starts the actual HTTP handler on loopback and exercises unauthenticated and bad-token GETs, untrusted Origin, malformed JSON, oversized and truncated bodies, unsupported content type, authenticated workflow creation, and blocked reviewer edits. These tests are developer verification, not customer acceptance or an external security audit.
+`test_api.py` starts the actual HTTP handler on loopback and exercises unauthenticated and bad-token GETs, owner-scoped workflow reads, reviewer/admin access, knowledge-inventory role restrictions, cross-owner resume denial, untrusted Origin, malformed JSON, oversized and truncated bodies, unsupported content type, authenticated workflow creation, and blocked reviewer edits. These tests are developer verification, not customer acceptance or an external security audit.
 
 ## Acceptance status
 
