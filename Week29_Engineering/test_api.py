@@ -121,7 +121,11 @@ class ApiIntegrationTests(unittest.TestCase):
         status, body = self.request("POST", "/api/create", token=self.credentials["user"],
                                     body={"question": "Can Employee A approve Expense X under the current policy?"})
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body)["state"], "WAITING_APPROVAL")
+        flow = json.loads(body)
+        self.assertEqual(flow["state"], "WAITING_APPROVAL")
+        self.assertEqual(len(flow["hops"]), 3)
+        self.assertTrue(all(hop["evidence"]["source"] and hop["evidence"]["excerpt"]
+                            for hop in flow["hops"]))
 
     def test_api_refuses_reviewer_conclusion_edits(self):
         flow = self.store.create("Can Employee A approve Expense X under the current policy?")

@@ -1,6 +1,6 @@
 # Week 29 Knowledge Workflow Assistant
 
-A local engineering prototype with a three-step evidence workflow and review checkpoint. **The bundled company, employee, expense, and policy data are synthetic fixtures, not a real Product B client project.** No customer deployment or customer acceptance is claimed.
+A local engineering prototype with a three-step evidence workflow and review checkpoint. Its approval-before-publication scope is mapped to the public human review request in [openai/openai-agents-python Issue #378](https://github.com/openai/openai-agents-python/issues/378); the source and implementation limits are documented in [the requirement mapping](Week29_Engineering/PUBLIC_REQUIREMENT.md). **The bundled company, employee, expense, and policy data are synthetic fixtures, not a real Product B client project.** No customer deployment or customer acceptance is claimed.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ The server prints local demo access tokens at startup. Open `http://127.0.0.1:80
 ## Security and integrity limits
 
 - POST endpoints enforce a local Host/Origin boundary, JSON content type, declared body length and a 16 KiB maximum, complete body reads, valid JSON, and object payload shape.
-- Reviewers may approve or reject the machine-generated conclusion, but cannot edit its wording or verdict. Review is still not a substitute for verified identities, separation of duties, or production authorization.
+- Before review, the UI shows the proposed conclusion and an expandable evidence chain with source, version, effective date, and excerpt. Reviewers may approve or reject the machine-generated conclusion, but cannot edit its wording or verdict. Review is still not a substitute for verified identities, separation of duties, or production authorization.
 - HMAC detects database changes made without the externally provisioned key. This is **not tamper-proof audit**: a host administrator or attacker controlling the application process or secret source can forge records. Production needs independent key custody (for example KMS/HSM), immutable remote audit retention, monitoring, rotation, and recovery controls.
 - Bundled records are synthetic and must not be used for actual financial or personnel decisions.
 

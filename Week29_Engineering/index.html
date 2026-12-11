@@ -53,6 +53,19 @@ async function refresh() {
     add(card, 'h2', flow.question);
     add(card, 'p', 'State: ' + flow.state);
     if (flow.draft) add(card, 'p', 'Machine conclusion: ' + flow.draft);
+    if (flow.hops && flow.hops.length) {
+      const evidence = add(card, 'details');
+      add(evidence, 'summary', 'Review evidence before publication');
+      for (const hop of flow.hops) {
+        add(evidence, 'h3', 'Hop ' + hop.hop + ': ' + hop.query);
+        add(evidence, 'p', 'Fact: ' + JSON.stringify(hop.fact));
+        const source = hop.evidence || {};
+        add(evidence, 'p', 'Source: ' + (source.source || 'Unknown') + ' | ' +
+          (source.document_id || 'Unknown') + ' v' + (source.version ?? '—') +
+          ' | Effective: ' + (source.effective_date || 'Unknown'));
+        add(evidence, 'pre', JSON.stringify(source.excerpt ?? {}, null, 2));
+      }
+    }
     if (flow.error) add(card, 'p', 'Error: ' + flow.error);
     if (flow.state === 'WAITING_APPROVAL') {
       const reason = document.createElement('input');

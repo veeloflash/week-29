@@ -1,8 +1,10 @@
 # Engineering Report — Knowledge Workflow Prototype
 
-## Scope and client status
+## Public engineering demand and client status
 
-This repository is a locally run prototype using synthetic employee, expense, and policy fixtures. It is **not a real Product B client project**. It contains no customer data, customer deployment, or customer acceptance record; a simulated-company demonstration must not be represented as a real client engagement.
+This repository is a locally run prototype using synthetic employee, expense, and policy fixtures. Its human-review scope is now explicitly mapped to the public request in [`openai/openai-agents-python` Issue #378](https://github.com/openai/openai-agents-python/issues/378): pause before an action, show the proposed action to a person, collect an accept/reject decision, and resume only after approval. This prototype applies that pattern to local publication of a knowledge-workflow conclusion. The issue is closed as not planned; the mapping does not imply endorsement or acceptance by its author or maintainers. See [the public requirement and implementation mapping](PUBLIC_REQUIREMENT.md).
+
+This is **not a real Product B client project**. It contains no customer data, customer deployment, or customer acceptance record; the public issue is a demand reference, not a client relationship. The prototype demonstrates a state machine, dependent evidence lookups, versioned SQLite records, a human review checkpoint, and a browser interface. It is not suitable for real financial decisions or enterprise production use.
 
 The prototype demonstrates a state machine, dependent evidence lookups, versioned SQLite records, a human review checkpoint, and a browser interface. It is not suitable for real financial decisions or enterprise production use.
 
@@ -10,7 +12,7 @@ The prototype demonstrates a state machine, dependent evidence lookups, versione
 
 All `/api/*` routes require a valid Bearer token, including GET `/api/flows` and GET `/api/knowledge`. Authorization is scoped by role and ownership: a regular user sees only workflows they created and cannot resume another actor's workflow; reviewers and admins can view and resume all workflows; only reviewers and admins can read the knowledge inventory. The public root serves only the UI shell. POST requests validate Host, optional Origin, JSON content type, Content-Length, 16 KiB maximum size, complete body reads, valid JSON, and object payload shape.
 
-The independent `test_api.py` suite starts the real HTTP handler on an ephemeral loopback port and tests missing and invalid credentials, per-owner workflow reads, reviewer/admin broad reads, knowledge-inventory role restrictions, cross-owner resume denial, untrusted Origin, malformed JSON, oversized/truncated requests, unsupported content type, a valid authenticated workflow request, and attempted reviewer edits. Run `python -m unittest -v test_api` from this directory. This is local automated integration evidence, not an external penetration test or exhaustive proxy/parser fuzzing.
+The independent `test_api.py` suite starts the real HTTP handler on an ephemeral loopback port and tests missing and invalid credentials, per-owner workflow reads, reviewer/admin broad reads, knowledge-inventory role restrictions, cross-owner resume denial, untrusted Origin, malformed JSON, oversized/truncated requests, unsupported content type, authenticated workflow creation with all three evidence hops, and attempted reviewer edits. Run `python -m unittest -v test_api` from this directory. This is local automated integration evidence, not an external penetration test or exhaustive proxy/parser fuzzing.
 
 ## HMAC trust domain
 
@@ -26,7 +28,7 @@ No real client or authorized sponsor is identified, and there is no client-run t
 
 ## Git history and development evidence
 
-The upstream repository history in this checkout contained 10 commits before this review; including this review's local commit, the checkout now contains 11. The upstream history is still limited evidence of module-by-module development and cannot replace a full development record if the submitted archive omits Git history. Do not fabricate or backdate commits to inflate a count. A commit alone does not establish client provenance or acceptance.
+This checkout preserves the upstream Git history and includes two dated local review commits for the changes made during this review. That improves traceability here, but it does not prove that the submitted ZIP will include Git history or provide a full module-by-module development record. Do not fabricate or backdate commits to inflate a count. A commit alone does not establish client provenance or acceptance.
 
 ## Reproduction
 

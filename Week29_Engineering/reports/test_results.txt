@@ -1,33 +1,33 @@
-test_api_refuses_reviewer_conclusion_edits (test_api.ApiIntegrationTests.test_api_refuses_reviewer_conclusion_edits) ... 127.0.0.1 - - [11/Dec/2026 22:51:28] "POST /api/review HTTP/1.1" 400 -
+test_api_refuses_reviewer_conclusion_edits (test_api.ApiIntegrationTests.test_api_refuses_reviewer_conclusion_edits) ... 127.0.0.1 - - [11/Dec/2026 22:56:28] "POST /api/review HTTP/1.1" 400 -
 ok
-test_flow_reads_are_scoped_by_owner_and_reviewer_role (test_api.ApiIntegrationTests.test_flow_reads_are_scoped_by_owner_and_reviewer_role) ... 127.0.0.1 - - [11/Dec/2026 22:51:28] "GET /api/flows HTTP/1.1" 401 -
-127.0.0.1 - - [11/Dec/2026 22:51:28] "GET /api/flows HTTP/1.1" 401 -
-127.0.0.1 - - [11/Dec/2026 22:51:28] "GET /api/flows HTTP/1.1" 200 -
-127.0.0.1 - - [11/Dec/2026 22:51:28] "GET /api/flows HTTP/1.1" 200 -
-127.0.0.1 - - [11/Dec/2026 22:51:28] "GET /api/flows HTTP/1.1" 200 -
+test_flow_reads_are_scoped_by_owner_and_reviewer_role (test_api.ApiIntegrationTests.test_flow_reads_are_scoped_by_owner_and_reviewer_role) ... 127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/flows HTTP/1.1" 401 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/flows HTTP/1.1" 401 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/flows HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/flows HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/flows HTTP/1.1" 200 -
 ok
-test_knowledge_inventory_is_restricted_to_reviewers_and_admins (test_api.ApiIntegrationTests.test_knowledge_inventory_is_restricted_to_reviewers_and_admins) ... 127.0.0.1 - - [11/Dec/2026 22:51:29] "GET /api/knowledge HTTP/1.1" 401 -
-127.0.0.1 - - [11/Dec/2026 22:51:29] "GET /api/knowledge HTTP/1.1" 401 -
-127.0.0.1 - - [11/Dec/2026 22:51:29] "GET /api/knowledge HTTP/1.1" 403 -
-127.0.0.1 - - [11/Dec/2026 22:51:29] "GET /api/knowledge HTTP/1.1" 200 -
-127.0.0.1 - - [11/Dec/2026 22:51:29] "GET /api/knowledge HTTP/1.1" 200 -
+test_knowledge_inventory_is_restricted_to_reviewers_and_admins (test_api.ApiIntegrationTests.test_knowledge_inventory_is_restricted_to_reviewers_and_admins) ... 127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/knowledge HTTP/1.1" 401 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/knowledge HTTP/1.1" 401 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/knowledge HTTP/1.1" 403 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/knowledge HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 22:56:29] "GET /api/knowledge HTTP/1.1" 200 -
 ok
-test_post_rejects_malformed_json (test_api.ApiIntegrationTests.test_post_rejects_malformed_json) ... 127.0.0.1 - - [11/Dec/2026 22:51:29] "POST /api/create HTTP/1.1" 400 -
+test_post_rejects_malformed_json (test_api.ApiIntegrationTests.test_post_rejects_malformed_json) ... 127.0.0.1 - - [11/Dec/2026 22:56:30] "POST /api/create HTTP/1.1" 400 -
 ok
-test_post_rejects_missing_and_invalid_credentials (test_api.ApiIntegrationTests.test_post_rejects_missing_and_invalid_credentials) ... 127.0.0.1 - - [11/Dec/2026 22:51:30] "POST /api/create HTTP/1.1" 401 -
-127.0.0.1 - - [11/Dec/2026 22:51:30] "POST /api/create HTTP/1.1" 401 -
+test_post_rejects_missing_and_invalid_credentials (test_api.ApiIntegrationTests.test_post_rejects_missing_and_invalid_credentials) ... 127.0.0.1 - - [11/Dec/2026 22:56:30] "POST /api/create HTTP/1.1" 401 -
+127.0.0.1 - - [11/Dec/2026 22:56:30] "POST /api/create HTTP/1.1" 401 -
 ok
-test_post_rejects_oversized_body (test_api.ApiIntegrationTests.test_post_rejects_oversized_body) ... 127.0.0.1 - - [11/Dec/2026 22:51:30] "POST /api/create HTTP/1.1" 413 -
+test_post_rejects_oversized_body (test_api.ApiIntegrationTests.test_post_rejects_oversized_body) ... 127.0.0.1 - - [11/Dec/2026 22:56:31] "POST /api/create HTTP/1.1" 413 -
 ok
-test_post_rejects_truncated_body (test_api.ApiIntegrationTests.test_post_rejects_truncated_body) ... 127.0.0.1 - - [11/Dec/2026 22:51:31] "POST /api/create HTTP/1.1" 400 -
+test_post_rejects_truncated_body (test_api.ApiIntegrationTests.test_post_rejects_truncated_body) ... 127.0.0.1 - - [11/Dec/2026 22:56:31] "POST /api/create HTTP/1.1" 400 -
 ok
-test_post_rejects_unsupported_content_type (test_api.ApiIntegrationTests.test_post_rejects_unsupported_content_type) ... 127.0.0.1 - - [11/Dec/2026 22:51:31] "POST /api/create HTTP/1.1" 415 -
+test_post_rejects_unsupported_content_type (test_api.ApiIntegrationTests.test_post_rejects_unsupported_content_type) ... 127.0.0.1 - - [11/Dec/2026 22:56:32] "POST /api/create HTTP/1.1" 415 -
 ok
-test_post_rejects_untrusted_origin (test_api.ApiIntegrationTests.test_post_rejects_untrusted_origin) ... 127.0.0.1 - - [11/Dec/2026 22:51:32] "POST /api/create HTTP/1.1" 403 -
+test_post_rejects_untrusted_origin (test_api.ApiIntegrationTests.test_post_rejects_untrusted_origin) ... 127.0.0.1 - - [11/Dec/2026 22:56:32] "POST /api/create HTTP/1.1" 403 -
 ok
-test_user_cannot_resume_another_actors_workflow (test_api.ApiIntegrationTests.test_user_cannot_resume_another_actors_workflow) ... 127.0.0.1 - - [11/Dec/2026 22:51:33] "POST /api/resume HTTP/1.1" 404 -
+test_user_cannot_resume_another_actors_workflow (test_api.ApiIntegrationTests.test_user_cannot_resume_another_actors_workflow) ... 127.0.0.1 - - [11/Dec/2026 22:56:33] "POST /api/resume HTTP/1.1" 404 -
 ok
-test_valid_authenticated_request_runs_over_http (test_api.ApiIntegrationTests.test_valid_authenticated_request_runs_over_http) ... 127.0.0.1 - - [11/Dec/2026 22:51:33] "POST /api/create HTTP/1.1" 200 -
+test_valid_authenticated_request_runs_over_http (test_api.ApiIntegrationTests.test_valid_authenticated_request_runs_over_http) ... 127.0.0.1 - - [11/Dec/2026 22:56:33] "POST /api/create HTTP/1.1" 200 -
 ok
 test_document_tampering (test_workflow.WorkflowTests.test_document_tampering) ... ok
 test_happy_path_three_hops (test_workflow.WorkflowTests.test_happy_path_three_hops) ... ok
@@ -40,6 +40,6 @@ test_unauthorized_reviewer (test_workflow.WorkflowTests.test_unauthorized_review
 test_update_invalidates_pending_review (test_workflow.WorkflowTests.test_update_invalidates_pending_review) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 6.228s
+Ran 20 tests in 6.249s
 
 OK
